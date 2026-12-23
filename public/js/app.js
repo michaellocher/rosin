@@ -103,7 +103,7 @@ async function start(bars, name = 'Your piece', level = drumLevel) {
   else { if (cond.n) renew(); cond.evolve = $('evolve').checked; cond.drums = $('drums').checked; cond.song = $('length').value === 'song'; source = cond; take = { id: Date.now(), title: $('title').value.trim() || invent(cond.mood), ensemble, drums: drumLevel, bars: [] }; $('title').value = take.title; }
   playing = true; paused = false; nextAt = ctx.currentTime + .25; refresh();
   navigator.wakeLock?.request('screen').then(w => { wakeLock = w; if (!playing) w.release(); }).catch(() => {});
-  if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: bars ? name : take.title, artist: 'Rosin', artwork: [{ src: 'icon.svg', type: 'image/svg+xml' }] }); }
+  if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: bars ? name : take.title, artist: 'Rosin', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-180.png', sizes: '180x180', type: 'image/png' }] }); }
   media();
 }
 async function pause() { if (!playing || paused) return; paused = true; [...held.keys()].forEach(up); await ctx.suspend(); media(); refresh(); }
@@ -162,7 +162,7 @@ function listTakes() {
   const all = playing && !replay && take?.bars.length ? [{ ...take, title: `${$('title').value} (so far)`, bars: take.bars.slice() }, ...takes] : takes;
   $('takes').replaceChildren(...all.map(t => {
     const secs = Math.round(t.bars.reduce((s, b) => s + barSeconds(b), 0)), btn = (label, fn) => el('button', { textContent: label, onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await fn(b); } catch (x) { console.error(x); say(`${label} did not work: ${x.message}`); } b.disabled = false; b.textContent = label; } });
-    const kept = takes.includes(t), row = el('div', { className: 'take' }, el('div', { className: 'top' }, el('b', { textContent: t.title }), ...(kept ? [el('button', { textContent: 'Delete', ariaLabel: `Delete ${t.title}`, onclick: () => remove(t, row) })] : [])), el('small', { textContent: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, ${t.bars.length} bars` }), el('div', {},
+    const kept = takes.includes(t), row = el('div', { className: 'take' }, el('div', { className: 'top' }, el('b', { textContent: t.title }), ...(kept ? [el('button', { textContent: 'Delete', ariaLabel: `Delete ${t.title}`, onclick: () => remove(t, row) })] : [])), el('small', { textContent: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, ${t.bars.length} ${t.bars.length === 1 ? 'bar' : 'bars'}` }), el('div', {},
       btn('Play', async () => { if (playing) stop(); $('keepMenu').hidePopover(); await useEnsemble(t.ensemble); await start(t.bars, t.title, t.drums); }),
       btn('Audio', async b => { b.textContent = 'Recording…'; await save(wav(await renderTake(t.bars, t.ensemble, t.drums)), file(t) + '.wav'); }),
       btn('MIDI', () => save(midi(t.bars), file(t) + '.mid')), btn('Sheet music', () => printTake(t)))); return row;
