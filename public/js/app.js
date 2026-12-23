@@ -11,12 +11,12 @@ const ICON = {
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const invent = mood => mood === 'waltz' ? pickOne(['The Duchess Takes the Floor', 'A Waltz Past Midnight', 'Third Dance, Same Partner']) : mood === 'electric' ? pickOne(['After the Ball, the Lights', 'Corsets and Neon', 'Dance Till the Carriages Come', 'Chandelier Season']) : pickOne(['A Letter Left Unsealed', 'The Season Opens', 'Promenade in the Rain', 'What the Orangery Heard', 'A Glance Across the Ballroom', 'Her Second Refusal', 'Candles at Eleven', 'The Long Way Round the Garden']);
 
-let ctx, engine, ready = false, playing = false, source = null, nextAt = 0, timer = null, visuals = [], cond = new Conductor(), take = null, live = null, barAt = 0, page = [], wakeLock = null, teach = null, replay = false, runId = 0, paused = false, replayBars = null;
+let ctx, engine, ready = false, playing = false, source = null, nextAt = 0, timer = null, visuals = [], cond = new Conductor(), take = null, live = null, barAt = 0, page = [], wakeLock = null, teach = null, replay = false, runId = 0, paused = false, replayBars = null, chosenKey = null;
 let ensemble = 'grand', drumLevel = DRUMS; const cells = {};
 const say = (t, ms = 3200) => { $('say').textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('say').textContent = '', ms); };
 
 // ---------- build the board ----------
-for (const [id, m] of Object.entries(MOODS)) $('moods').append(cells['m' + id] = el('button', { textContent: m.name, title: m.hint, onclick: () => { cond.setMood(id); if (!playing) { cond.applyMood(); if (!take) $('title').value = invent(id); } refresh(); } }));
+for (const [id, m] of Object.entries(MOODS)) $('moods').append(cells['m' + id] = el('button', { textContent: m.name, title: m.hint, onclick: () => { chosenKey = null; cond.setMood(id); if (!playing) { cond.applyMood(); if (!take) $('title').value = invent(id); } refresh(); } }));
 for (const [id, S] of Object.entries(SCENES)) { const b = cells['s' + id] = el('button', { className: 'scene', textContent: S.name, onclick: () => { cond.launch(id); refresh(); } }); b.style.setProperty('--e', S.energy); $('scenes').append(b); }
 // the quartet as a score system: one line per player, one column per way of playing
 $('grid').append(el('span'), ...Object.values(ROLES).map(R => el('small', { className: 'role', textContent: R.name, title: R.hint })));
@@ -96,9 +96,9 @@ function onBar(b, at, spb) {
 function draw() { const s = Math.floor((page.length - 1) / 4) * 4, wide = matchMedia('(min-width: 901px)').matches, line = matchMedia('(min-width: 601px) and (max-width: 900px)').matches; try { engrave($('score'), page.slice(s), { width: line ? 1000 : wide ? 640 : 520, slots: 4, perLine: line ? 4 : 2, solo: false, now: page.length - 1 - s }); } catch (e) { console.error('score', e); } }
 for (const q of ['(min-width: 901px)', '(min-width: 601px)']) matchMedia(q).addEventListener('change', () => page.length && draw());
 
-async function start(bars, name = 'Your piece') {
+async function start(bars, name = 'Your piece', level = drumLevel) {
   if (!ready) return; const id = ++runId; await ctx.resume(); if (id !== runId) return;
-  engine.hush(.05); visuals = []; page = []; live = null; replay = !!bars; replayBars = bars ?? null;
+  engine.hush(.05); engine.setDrums(level); visuals = []; page = []; live = null; replay = !!bars; replayBars = bars ?? null;
   if (bars) { let i = 0; source = { next: () => bars[i++] ?? null }; }
   else { if (cond.n) renew(); cond.evolve = $('evolve').checked; cond.drums = $('drums').checked; cond.song = $('length').value === 'song'; source = cond; take = { id: Date.now(), title: $('title').value.trim() || invent(cond.mood), ensemble, drums: drumLevel, bars: [] }; $('title').value = take.title; }
   playing = true; paused = false; nextAt = ctx.currentTime + .25; refresh();
@@ -120,12 +120,12 @@ function media() {
 if ('mediaSession' in navigator) for (const [k, fn] of Object.entries({ play: () => playing ? resume() : start(), pause, stop: () => stop(), nexttrack: () => { if (playing && !replay) { resume(); cond.skip(); say('Next scene from the next bar.'); } } })) try { navigator.mediaSession.setActionHandler(k, fn); } catch {}
 
 function renew() { // a fresh piece that keeps your mood, key, tempo, tune and any pads you just pressed
-  const o = cond, touched = o.queued.map((q, p) => q ?? null); cond = new Conductor({ mood: o.pendingMood || o.mood }); cond.queued = touched; cond.nextScene = o.nextScene; if (!o.pendingMood) cond.bpm = o.bpm; if (o.pendingKey != null) { cond.setKey(o.pendingKey); }
+  const o = cond, touched = o.queued.map((q, p) => q ?? null); cond = new Conductor({ mood: o.pendingMood || o.mood }); cond.queued = touched; cond.nextScene = o.nextScene; if (!o.pendingMood) cond.bpm = o.bpm; if (chosenKey != null) { cond.setKey(chosenKey); cond.applyMood(); }
   if (o.taught && o.taught === o.motifs[cond.beats]) { cond.teach(o.taught); cond.taught = o.taught; }
 }
 function stop(natural = false) {
   if (!playing) return; playing = false; runId++; if (paused) { paused = false; ctx.resume(); } source = null; visuals = []; if (!natural) engine.hush(); held.forEach((_, k) => up(k)); teach = null; $('teach').classList.remove('arming'); wakeLock?.release(); wakeLock = null;
-  if (!replay && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); takes.length = Math.min(takes.length, 8); persist(); say(`“${take.title}” is saved under Keep.`); } $('title').value = invent(cond.mood); }
+  if (!replay && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); takes.length = Math.min(takes.length, 8); const fit = persist(), t = `“${take.title}”`; if (!fit) say(`${t} is too long for this browser to store. Save it as Audio or MIDI under Keep before you close the page.`, 9000); else say(fit < takes.length ? `${t} is saved under Keep. Older pieces no longer fit and will be gone after a reload.` : `${t} is saved under Keep.`, fit < takes.length ? 7000 : 3200); } $('title').value = invent(cond.mood); }
   take = null; replay = false; live = null; media(); refresh();
 }
 
@@ -150,7 +150,8 @@ function newTheme() { cond.newTheme(); cond.taught = null; if (playing && !cond.
 
 // ---------- keep ----------
 let takes = []; try { takes = JSON.parse(localStorage.getItem('quartet.takes')) || []; } catch {}
-function persist() { const list = [...takes]; if (!list.length) return localStorage.removeItem('quartet.takes'); while (list.length) { try { localStorage.setItem('quartet.takes', JSON.stringify(list)); return; } catch { list.pop(); } } }
+/** Stores as many takes as the browser has room for, newest first. Returns how many fitted. */
+function persist() { const list = [...takes]; try { if (!list.length) localStorage.removeItem('quartet.takes'); } catch {} while (list.length) { try { localStorage.setItem('quartet.takes', JSON.stringify(list)); return list.length; } catch { list.pop(); } } return 0; }
 const file = t => t.title.replace(/[^\p{L}\p{N} '-]/gu, '').trim() || 'Quartet';
 function remove(t, row) { // gone at once, but one tap brings it back while the list is open
   const at = takes.indexOf(t); if (at < 0) return; takes.splice(at, 1); persist();
@@ -162,7 +163,7 @@ function listTakes() {
   $('takes').replaceChildren(...all.map(t => {
     const secs = Math.round(t.bars.reduce((s, b) => s + barSeconds(b), 0)), btn = (label, fn) => el('button', { textContent: label, onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await fn(b); } catch (x) { console.error(x); say(`${label} did not work: ${x.message}`); } b.disabled = false; b.textContent = label; } });
     const kept = takes.includes(t), row = el('div', { className: 'take' }, el('div', { className: 'top' }, el('b', { textContent: t.title }), ...(kept ? [el('button', { textContent: 'Delete', ariaLabel: `Delete ${t.title}`, onclick: () => remove(t, row) })] : [])), el('small', { textContent: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, ${t.bars.length} bars` }), el('div', {},
-      btn('Play', async () => { if (playing) stop(); $('keepMenu').hidePopover(); await useEnsemble(t.ensemble); await start(t.bars, t.title); }),
+      btn('Play', async () => { if (playing) stop(); $('keepMenu').hidePopover(); await useEnsemble(t.ensemble); await start(t.bars, t.title, t.drums); }),
       btn('Audio', async b => { b.textContent = 'Recording…'; await save(wav(await renderTake(t.bars, t.ensemble, t.drums)), file(t) + '.wav'); }),
       btn('MIDI', () => save(midi(t.bars), file(t) + '.mid')), btn('Sheet music', () => printTake(t)))); return row;
   }));
@@ -175,7 +176,7 @@ $('play').onclick = () => toggle();
 $('finish').onclick = () => { if (paused || replay) return stop(); cond.finish(); refresh(); say('Two last bars: the dominant, then home.'); };
 $('evolve').onchange = e => { cond.evolve = e.target.checked; say(e.target.checked ? 'The quartet moves the piece along by itself.' : 'The quartet stays in this scene until you change it.'); };
 $('drums').onchange = e => { cond.drums = e.target.checked; say(e.target.checked ? 'The beat joins from the theme onwards.' : 'Stripped down: strings only.'); };
-$('key').onchange = e => { cond.setKey(+e.target.value); if (!playing) cond.applyMood(); refresh(); };
+$('key').onchange = e => { cond.setKey(chosenKey = +e.target.value); if (!playing) cond.applyMood(); refresh(); };
 $('bpm').oninput = e => { cond.setBpm(+e.target.value); $('bpmOut').textContent = e.target.value; };
 $('energy').oninput = e => cond.setEnergy(e.target.value / 100);
 $('drumLevel').value = drumLevel * 100; $('drumLevel').oninput = e => { drumLevel = e.target.value / 100; engine?.setDrums(drumLevel); if (take) take.drums = drumLevel; };
