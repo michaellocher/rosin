@@ -51,6 +51,7 @@ function refresh(bar = live) {
   if (document.activeElement !== $('bpm')) $('bpm').value = cond.bpm; $('bpmOut').textContent = Math.round(cond.bpm); if (document.activeElement !== $('energy')) $('energy').value = cond.energy * 100;
   $('beatHint').textContent = MOODS[cond.pendingMood ?? cond.mood].electric ? 'Synths and drums join as it builds' : 'Soft drums join as the music builds';
   $('tempo').textContent = `${cond.beats === 3 ? 'Tempo di valse' : cond.bpm < 76 ? 'Adagio' : cond.bpm < 108 ? 'Andante' : cond.bpm < 120 ? 'Moderato' : cond.bpm < 138 ? 'Allegro' : 'Vivace'}, ♩ = ${Math.round(cond.bpm)}`;
+  $('surprise').disabled = !ready;
   $('playLabel').textContent = !ready ? 'Tuning…' : paused ? 'Resume' : playing ? 'Pause' : 'Begin'; $('finish').textContent = paused || replay ? 'Stop' : 'Finish'; $('finish').disabled = !playing || (!paused && !replay && !!cond.ending); $('keep').disabled = !takes.length && !(playing && take?.bars.length);
 }
 const chordNameOf = m => { const s = spell(m, cond.key, cond.mode); return s.letter + (s.acc > 0 ? '♯' : s.acc < 0 ? '♭' : ''); };
@@ -127,9 +128,9 @@ function renew(seed) { // a fresh piece that keeps your mood, key, tempo, tune a
   if (o.taught && o.taught === o.motifs[cond.beats]) { cond.teach(o.taught); cond.taught = o.taught; }
   return touched.some(Boolean) || !!cond.nextScene || !!cond.taught;
 }
-function stop(natural = false) {
+function stop(natural = false, discard = false) {
   if (!playing) return; playing = false; runId++; if (paused) { paused = false; ctx.resume(); } source = null; visuals = []; if (!natural) engine.hush(); held.forEach((_, k) => up(k)); teach = null; $('teach').classList.remove('arming'); wakeLock?.release(); wakeLock = null;
-  if (!replay && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); tidy(); const stored = persist(take), t = `“${take.title}”`, all = stored.length === takes.length; if (!stored.includes(take)) say(`${t} is too long for this browser to store. Save it as Audio or MIDI under Keep before you close the page.`, 9000); else say(all ? `${t} is saved under Keep.` : `${t} is saved under Keep. Older pieces no longer fit and will be gone after a reload.`, all ? 3200 : 7000); } $('title').value = invent(cond.mood); }
+  if (!replay && !discard && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); tidy(); const stored = persist(take), t = `“${take.title}”`, all = stored.length === takes.length; if (!stored.includes(take)) say(`${t} is too long for this browser to store. Save it as Audio or MIDI under Keep before you close the page.`, 9000); else say(all ? `${t} is saved under Keep.` : `${t} is saved under Keep. Older pieces no longer fit and will be gone after a reload.`, all ? 3200 : 7000); } $('title').value = invent(cond.mood); }
   take = null; replay = false; live = null; media(); refresh();
 }
 
@@ -194,6 +195,11 @@ $('keepMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open')
 async function printTake(t) { const h = el('h1', { textContent: t.title }), out = $('print'); out.replaceChildren(h); for (let i = 0; i < t.bars.length; i += 3) { const d = el('div', { className: 'sys' }); out.append(d); engrave(d, t.bars.slice(i, i + 3), { beatsBefore: t.bars[i - 1]?.beats, width: 860, perLine: 3, slots: 3, ink: '#000' }); } $('keepMenu').hidePopover(); print(); }
 
 // ---------- controls ----------
+$('surprise').onclick = async () => { // a random mood, key and tempo; a piece you barely started is not worth a place under Keep
+  if (!ready) return; if (playing) stop(false, !replay && page.length < 8);
+  const mood = pickOne(Object.keys(MOODS).filter(m => m !== cond.mood)); cond = new Conductor({ mood }); chosenKey = Math.floor(Math.random() * 12); shared = null;
+  cond.setBpm(Math.round(MOODS[mood].bpm * (.93 + Math.random() * .14))); $('title').value = invent(mood); await start();
+};
 $('play').onclick = () => toggle();
 $('finish').onclick = () => { if (paused || replay) return stop(); steered(); cond.finish(); refresh(); say('Two last bars: the dominant, then home.'); };
 $('evolve').onchange = e => { steered(); cond.evolve = e.target.checked; say(e.target.checked ? 'The quartet moves the piece along by itself.' : 'The quartet stays in this scene until you change it.'); };
