@@ -56,7 +56,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-
 @supports not (position-area: bottom) { [popover] { inset: 76px auto auto 24px } }
 #setMenu > button { width: 100%; margin-top: 8px }
 #keepMenu { width: min(410px, calc(100vw - 24px)); max-height: 70dvh; overflow: auto }
-.take { padding: 10px 0; & + .take { border-top: 1px solid var(--rule) } & b { font: italic 600 19px/1.2 'Bodoni Moda', serif; display: block } & small { font-size: 13px } & div { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap } & button { padding: 6px 11px; min-height: 38px } & .top { justify-content: space-between; align-items: center; flex-wrap: nowrap; margin-top: 0; & button { flex: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px } } }
+.take { padding: 10px 0; & + .take { border-top: 1px solid var(--rule) } & b { font: italic 600 19px/1.2 'Bodoni Moda', serif; display: block } & small { font-size: 13px } & div { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap } & button { padding: 6px 11px; min-height: 38px } & .top b { flex: 1 } & .pin { width: 68px; padding-inline: 0; &[aria-pressed=true] { font-weight: 700 } } & .top { justify-content: space-between; align-items: center; flex-wrap: nowrap; margin-top: 0; & button { flex: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px } } }
 #say { position: fixed; inset: auto auto 24px 50%; translate: -50%; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 4px; transition: opacity .25s; z-index: 5; width: max-content; max-width: calc(100vw - 24px); &:empty { opacity: 0 } }
 #print { display: none }
 noscript { color: var(--paper); padding: 12px }

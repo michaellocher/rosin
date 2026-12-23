@@ -125,7 +125,7 @@ function renew() { // a fresh piece that keeps your mood, key, tempo, tune and a
 }
 function stop(natural = false) {
   if (!playing) return; playing = false; runId++; if (paused) { paused = false; ctx.resume(); } source = null; visuals = []; if (!natural) engine.hush(); held.forEach((_, k) => up(k)); teach = null; $('teach').classList.remove('arming'); wakeLock?.release(); wakeLock = null;
-  if (!replay && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); takes.length = Math.min(takes.length, 8); const fit = persist(), t = `“${take.title}”`; if (!fit) say(`${t} is too long for this browser to store. Save it as Audio or MIDI under Keep before you close the page.`, 9000); else say(fit < takes.length ? `${t} is saved under Keep. Older pieces no longer fit and will be gone after a reload.` : `${t} is saved under Keep.`, fit < takes.length ? 7000 : 3200); } $('title').value = invent(cond.mood); }
+  if (!replay && take?.bars.length) { if (!natural && live) take.bars = take.bars.filter(b => b.n <= live.n); if (take.bars.length) { take.title = $('title').value.trim() || take.title; takes.unshift(take); tidy(); const stored = persist(take), t = `“${take.title}”`, all = stored.length === takes.length; if (!stored.includes(take)) say(`${t} is too long for this browser to store. Save it as Audio or MIDI under Keep before you close the page.`, 9000); else say(all ? `${t} is saved under Keep.` : `${t} is saved under Keep. Older pieces no longer fit and will be gone after a reload.`, all ? 3200 : 7000); } $('title').value = invent(cond.mood); }
   take = null; replay = false; live = null; media(); refresh();
 }
 
@@ -150,19 +150,25 @@ function newTheme() { cond.newTheme(); cond.taught = null; if (playing && !cond.
 
 // ---------- keep ----------
 let takes = []; try { takes = JSON.parse(localStorage.getItem('quartet.takes')) || []; } catch {}
-/** Stores as many takes as the browser has room for, newest first. Returns how many fitted. */
-function persist() { const list = [...takes]; try { if (!list.length) localStorage.removeItem('quartet.takes'); } catch {} while (list.length) { try { localStorage.setItem('quartet.takes', JSON.stringify(list)); return list.length; } catch { list.pop(); } } return 0; }
+const KEEP = 8; // the newest pieces; pinned ones stay on top of that
+function tidy() { let n = 0; takes = takes.filter(t => t.pinned || n++ < KEEP); }
+/** Stores what fits in the browser: gives up the oldest unpinned pieces first, never an older one for a newcomer that is too big anyway. Returns what was stored. */
+function persist(newest) {
+  const put = list => { try { localStorage.setItem('quartet.takes', JSON.stringify(list)); return true; } catch { return false; } };
+  const shrink = list => { for (list = [...list]; !put(list);) { const i = list.findLastIndex(t => !t.pinned && t !== newest); if (i < 0) return null; list.splice(i, 1); } return list; };
+  return shrink(takes) ?? (newest && shrink(takes.filter(t => t !== newest))) ?? [];
+}
 const file = t => t.title.replace(/[^\p{L}\p{N} '-]/gu, '').trim() || 'Quartet';
 function remove(t, row) { // gone at once, but one tap brings it back while the list is open
   const at = takes.indexOf(t); if (at < 0) return; takes.splice(at, 1); persist();
-  const undo = el('button', { textContent: 'Undo', onclick: () => { takes.splice(Math.min(at, takes.length), 0, t); takes.length = Math.min(takes.length, 8); persist(); listTakes(); refresh(); } });
+  const undo = el('button', { textContent: 'Undo', onclick: () => { takes.splice(Math.min(at, takes.length), 0, t); tidy(); persist(); listTakes(); refresh(); } });
   row.replaceChildren(el('div', { className: 'top' }, el('span', { textContent: `“${t.title}” deleted.` }), undo)); undo.focus(); refresh();
 }
 function listTakes() {
   const all = playing && !replay && take?.bars.length ? [{ ...take, title: `${$('title').value} (so far)`, bars: take.bars.slice() }, ...takes] : takes;
   $('takes').replaceChildren(...all.map(t => {
     const secs = Math.round(t.bars.reduce((s, b) => s + barSeconds(b), 0)), btn = (label, fn) => el('button', { textContent: label, onclick: async e => { const b = e.currentTarget; b.disabled = true; try { await fn(b); } catch (x) { console.error(x); say(`${label} did not work: ${x.message}`); } b.disabled = false; b.textContent = label; } });
-    const kept = takes.includes(t), row = el('div', { className: 'take' }, el('div', { className: 'top' }, el('b', { textContent: t.title }), ...(kept ? [el('button', { textContent: 'Delete', ariaLabel: `Delete ${t.title}`, onclick: () => remove(t, row) })] : [])), el('small', { textContent: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, ${t.bars.length} ${t.bars.length === 1 ? 'bar' : 'bars'}` }), el('div', {},
+    const kept = takes.includes(t), row = el('div', { className: 'take' }, el('div', { className: 'top' }, el('b', { textContent: t.title }), ...(kept ? [el('button', { className: 'pin', textContent: t.pinned ? 'Pinned' : 'Pin', title: 'Pinned pieces are never pushed out by new ones', ariaLabel: `Pin ${t.title}`, ariaPressed: !!t.pinned, onclick: e => { t.pinned = !t.pinned; e.currentTarget.textContent = t.pinned ? 'Pinned' : 'Pin'; e.currentTarget.ariaPressed = t.pinned; persist(); } }), el('button', { textContent: 'Delete', ariaLabel: `Delete ${t.title}`, onclick: () => remove(t, row) })] : [])), el('small', { textContent: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, ${t.bars.length} ${t.bars.length === 1 ? 'bar' : 'bars'}` }), el('div', {},
       btn('Play', async () => { if (playing) stop(); $('keepMenu').hidePopover(); await useEnsemble(t.ensemble); await start(t.bars, t.title, t.drums); }),
       btn('Audio', async b => { b.textContent = 'Recording…'; await save(wav(await renderTake(t.bars, t.ensemble, t.drums)), file(t) + '.wav'); }),
       btn('MIDI', () => save(midi(t.bars), file(t) + '.mid')), btn('Sheet music', () => printTake(t)))); return row;
