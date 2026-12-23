@@ -1,5 +1,7 @@
 # Rosin
 
+[![An open manuscript page titled Rosin, with a line of string quartet score](public/og.png)](https://michaellocher.github.io/rosin/)
+
 A browser launchpad for string quartet. Press Begin and the piece writes itself; tap pads to steer it.
 
 Play it: https://michaellocher.github.io/rosin/
@@ -15,4 +17,6 @@ Static site: deploy the `public` folder to any HTTPS host. No build step, no dep
 - `tools/analyse.mjs` measures the style of audio files (form, dynamics, timing, balance). Reference tracks go in `input/`, which is never published or committed.
 - `tools/build-samples.mjs` and `build-percussion.mjs` rebuild the sample packs from the raw recordings; `build-lite.mjs` then cuts the smaller packs for phones and tablets. Raise `MEDIA` in `public/sw.js` when they change.
 
-Recordings: VSCO 2 Community Edition and VCSL by Versilian Studios (CC0). Notation: VexFlow (MIT). Fonts: Bodoni Moda, Instrument Sans (OFL).
+## Licence
+
+The code is [MIT](LICENSE). Included work by others keeps its own licence. Recordings: VSCO 2 Community Edition and VCSL by Versilian Studios (CC0). Notation: VexFlow (MIT). Fonts: Bodoni Moda, Instrument Sans (OFL).

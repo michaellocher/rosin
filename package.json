@@ -1,1 +1,1 @@
-{ "name": "rosin", "private": true, "type": "module", "scripts": { "start": "node tools/serve.mjs", "test": "node --test" } }
+{ "name": "rosin", "private": true, "license": "MIT", "type": "module", "scripts": { "start": "node tools/serve.mjs", "test": "node --test" } }
