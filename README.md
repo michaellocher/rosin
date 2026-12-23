@@ -13,6 +13,6 @@ Static site: deploy the `public` folder to any HTTPS host. No build step, no dep
 - `public/js/perform.js` how notes are played: timing, phrasing, slides, vibrato, breaths.
 - `public/js/engine.js` sample playback, orchestra layer, recorded percussion and the synths of the Electric mood, `score.js` notation, `export.js` WAV and MIDI, `app.js` interface.
 - `tools/analyse.mjs` measures the style of audio files (form, dynamics, timing, balance). Reference tracks go in `input/`, which is never published or committed.
-- `tools/build-samples.mjs` and `build-percussion.mjs` rebuild the sample packs from the raw recordings.
+- `tools/build-samples.mjs` and `build-percussion.mjs` rebuild the sample packs from the raw recordings; `build-lite.mjs` then cuts the smaller packs for phones and tablets. Raise `MEDIA` in `public/sw.js` when they change.
 
 Recordings: VSCO 2 Community Edition and VCSL by Versilian Studios (CC0). Notation: VexFlow (MIT). Fonts: Bodoni Moda, Instrument Sans (OFL).

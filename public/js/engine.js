@@ -8,17 +8,24 @@ const SETS = { solo: [['violin', 0], ['violin', 2.5], ['violin', -5], ['bass', 7
 const ART = { arco: 'arco', legato: 'arco', spic: 'spic', pizz: 'pizz', trem: 'trem' };
 const LEVEL = { arco: 1, spic: 1.5, pizz: 2.1, trem: .55 };
 
+// Phones and tablets get smaller packs and shorter sustains: a fraction of the download and memory.
+const LITE = globalThis.matchMedia?.('(pointer: coarse)').matches || navigator.connection?.saveData, DIR = LITE ? 'samples/lite/' : 'samples/', KEEP = { arco: 5, trem: 3.5, pizz: 1.8 };
 const packs = new Map(); let manifest;
-export async function loadBank(ctx, ensemble, onProgress = () => {}) {
-  manifest ??= await (await fetch('samples/manifest.json')).json();
-  const names = [...new Set([...SETS[ensemble], ...(ensemble === 'grand' ? SETS.full : [])].map(s => s[0]))].flatMap(i => ['arco', 'pizz', 'spic', 'trem'].map(a => `${i}-${a}`));
-  names.push('perc');
+function trim(b, max) { // keep the first seconds, with a fade
+  if (!max || b.duration <= max) return b; const n = Math.floor(max * b.sampleRate), o = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: b.sampleRate }), d = b.getChannelData(0).slice(0, n), f = Math.floor(.3 * b.sampleRate);
+  for (let i = 0; i < f; i++) d[n - 1 - i] *= i / f; o.copyToChannel(d, 0); return o;
+}
+/** Loads an ensemble. With `first`, only the bowed notes: enough to begin while the rest follows. */
+export async function loadBank(ctx, ensemble, onProgress = () => {}, first = false) {
+  manifest ??= await (await fetch(`${DIR}manifest.json`)).json();
+  const names = [...new Set([...SETS[ensemble], ...(ensemble === 'grand' ? SETS.full : [])].map(s => s[0]))].flatMap(i => (first ? ['arco'] : ['arco', 'pizz', 'spic', 'trem']).map(a => `${i}-${a}`));
+  if (!first) names.push('perc');
   const total = names.reduce((s, n) => s + manifest[n].length, 0); let done = 0;
   await Promise.all(names.map(async n => {
     if (!packs.has(n)) packs.set(n, (async () => {
-      const res = await fetch(`samples/${n}.bin`); if (!res.ok) throw new Error(`Could not load ${n}`);
-      const buf = await res.arrayBuffer();
-      return Promise.all(manifest[n].map(async s => { const b = await ctx.decodeAudioData(buf.slice(s.o, s.o + s.n)); onProgress(++done / total); return { ...s, b }; }));
+      const res = await fetch(`${n === 'perc' ? 'samples/' : DIR}${n}.bin`); if (!res.ok) throw new Error(`Could not load ${n}`);
+      const buf = await res.arrayBuffer(), max = LITE && KEEP[n.split('-')[1]], one = async s => { const b = trim(await ctx.decodeAudioData(buf.slice(s.o, s.o + s.n)), max); onProgress(++done / total); return { ...s, d: Math.min(s.d ?? b.duration, b.duration), b }; };
+      if (!LITE) return Promise.all(manifest[n].map(one)); const out = []; for (const s of manifest[n]) out.push(await one(s)); return out; // one at a time keeps the memory peak low
     })().catch(e => { packs.delete(n); throw e; }));
     packs.set(n, await packs.get(n));
   }));
@@ -62,10 +69,10 @@ export class Engine {
       i.connect(low).connect(hi).connect(pan); pan.connect(this.strings); pan.connect(send).connect(this.wet); return i;
     });
   }
-  full() { return this.ensemble === 'solo' || Array.isArray(packs.get('violins-arco')); } // until the sections have loaded, soloists cover
+  full() { return this.ensemble === 'solo' || ['violins', 'violas', 'celli', 'bass'].every(i => Array.isArray(packs.get(`${i}-arco`))); } // until the sections have loaded, soloists cover
   setDrums(level) { this.drums = level; this.kit.gain.value = .8 * level; if (this.synths) this.synths.gain.value = level; }
   pick(player, art, midi, v, layer) {
-    const [inst, bias] = layer?.set ?? (this.full() ? SETS[this.ensemble] : SETS.solo)[player], slot = layer ? inst + player : player, all = packs.get(`${inst}-${ART[art]}`); if (!Array.isArray(all)) return null;
+    const [inst, bias] = layer?.set ?? (this.full() ? SETS[this.ensemble] : SETS.solo)[player], slot = layer ? inst + player : player, all = [ART[art], 'arco'].map(a => packs.get(`${inst}-${a}`)).find(Array.isArray); if (!all) return null; // bowed notes stand in until the rest has loaded
     const want = midi - bias, was = this.last[slot], loud = v > (was?.l ? .48 : .62) ? 1 : 0, by = s => Math.abs(s.m - want) + (s.l === loud ? 0 : 2.6);
     const near = [...all].sort((a, b) => by(a) - by(b)).slice(0, 4).filter((s, i, a) => by(s) <= by(a[0]) + 1.5);
     const fresh = near.filter(s => s !== was), s = ART[art] === 'arco' && was !== near[0] ? near[0] : (fresh.length ? fresh : near)[this.rr++ % (fresh.length || near.length)];

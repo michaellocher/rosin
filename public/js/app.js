@@ -59,8 +59,8 @@ const soloPitch = i => stepToMidi(soloStep(i), cond.key, cond.mode, live?.chord)
 // ---------- sound ----------
 async function load() {
   ctx = new AudioContext({ latencyHint: 'interactive' });
-  try { await loadBank(ctx, 'solo', f => $('play').style.setProperty('--load', f)); engine = new Engine(ctx, ensemble, drumLevel); ready = true; $('play').disabled = false; refresh();
-    loadBank(ctx, 'grand').catch(e => { console.error(e); say('The orchestra behind the quartet could not be loaded. The soloists play on.'); }); }
+  try { await loadBank(ctx, 'solo', f => $('play').style.setProperty('--load', f), true); engine = new Engine(ctx, ensemble, drumLevel); ready = true; $('play').disabled = false; refresh();
+    loadBank(ctx, 'solo').then(() => loadBank(ctx, 'grand')).catch(e => { console.error(e); say('Some instruments could not be loaded. The quartet plays on without them.'); }); }
   catch (e) { console.error(e); $('playLabel').textContent = 'No sound'; say('The instruments could not be loaded. Check the connection, then reload the page.', 0); }
 }
 async function preview(p, role) { await ctx.resume(); const m = [76, 67, 60, 44][p], a = { pulse: 'spic', pluck: 'pizz', shimmer: 'trem', ripple: 'legato' }[role] || 'arco'; const t = ctx.currentTime + .08; if (a === 'arco' || a === 'trem') engine.play(p, { p: m, v: .55, a }, t, .9); else [0, 4, 7].forEach((x, i) => engine.play(p, { p: m + x, v: .55, a }, t + i * .2, .2)); }
