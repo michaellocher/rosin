@@ -188,7 +188,11 @@ $('midiIn').onclick = async () => {
   if (!navigator.requestMIDIAccess) return say('This browser has no MIDI support. Chrome, Edge and Firefox do.');
   try { const a = await navigator.requestMIDIAccess(), hook = () => { for (const i of a.inputs.values()) i.onmidimessage = ({ data: [s, n, v] }) => { const c = s & 0xf0, w = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][n % 12] + 7 * Math.floor((n - 60) / 12); if (c === 0x90 && v) down('n' + n, w, .35 + v / 127 * .6); else if (c === 0x80 || c === 0x90) up('n' + n); }; }; a.onstatechange = hook; hook(); say(a.inputs.size ? 'Connected. White keys play the notes of the current key.' : 'Ready. Plug in a keyboard.'); } catch { say('MIDI access was not allowed.'); }
 };
-addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input:not([type=checkbox],[type=range]), select')) return; if (e.code === 'Space' && !e.target.matches('button, input')) { e.preventDefault(); $('play').click(); } const i = '12345678'.indexOf(e.key); if (i >= 0) down('q' + i, i); });
+// Space always plays or pauses, except on a control that was reached with the keyboard: there it presses that control.
+let byKeyboard = false; addEventListener('pointerdown', () => byKeyboard = false, true); addEventListener('keydown', e => { if (e.key === 'Tab') byKeyboard = true; }, true);
+const spaceIsOurs = e => e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches?.('input:not([type=checkbox],[type=range]), select') && !(byKeyboard && e.target.matches?.('button, input'));
+addEventListener('keydown', e => { if (spaceIsOurs(e)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) toggle(); } }, true); addEventListener('keyup', e => { if (spaceIsOurs(e)) e.preventDefault(); }, true);
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input:not([type=checkbox],[type=range]), select')) return; const i = '12345678'.indexOf(e.key); if (i >= 0) down('q' + i, i); });
 addEventListener('keyup', e => { const i = '12345678'.indexOf(e.key); if (i >= 0) up('q' + i); }); addEventListener('blur', () => [...held.keys()].forEach(up));
 $('title').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('title').value = invent('courtship'); cond.applyMood(); refresh(); load();
