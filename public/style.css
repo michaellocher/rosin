@@ -59,6 +59,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-
 .take { padding: 10px 0; & + .take { border-top: 1px solid var(--rule) } & b { font: italic 600 19px/1.2 'Bodoni Moda', serif; display: block } & small { font-size: 13px } & div { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap } & button { padding: 6px 11px; min-height: 38px } & .top { justify-content: space-between; align-items: center; flex-wrap: nowrap; margin-top: 0; & button { flex: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px } } }
 #say { position: fixed; inset: auto auto 24px 50%; translate: -50%; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 4px; transition: opacity .25s; z-index: 5; width: max-content; max-width: calc(100vw - 24px); &:empty { opacity: 0 } }
 #print { display: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+noscript { color: var(--paper); padding: 12px }
 
 @media (min-width: 901px) and (min-height: 700px) { body { height: 100dvh } }
 @media (min-width: 901px) and (max-height: 699px) { .music { min-height: 420px } }
