@@ -142,7 +142,7 @@ export class Conductor {
   setEnergy(e) { this.energyHold = e; this.pinsEnergy = 8; }
   chooseChord(deg) { this.wish = deg; }
   newTheme() { this.motifs = { 4: makeMotif(this.r, 4, this.loop, this.electric ? POP : undefined), 3: makeMotif(this.r, 3, this.loop) }; }
-  teach(motif) { this.motifs[this.beats] = motif; }
+  teach(motif) { this.motifs[this.beats] = this.taught = motif; }
   skip() { this.left = 0; this.forced = true; } // on to the next scene of the form
   finish() { if (!this.ending) this.ending = 1; }
 
@@ -150,8 +150,8 @@ export class Conductor {
     if (this.pendingMood) {
       const m = MOODS[this.mood = this.pendingMood]; this.pendingMood = null;
       const fresh = !this.loop || this.mode !== m.mode;
-      this.mode = m.mode; this.beats = m.beats; this.electric = !!m.electric; this.bpm = m.bpm; if (this.pendingKey == null && (fresh || !this.n)) this.key = m.key;
-      this.loop = this.makeLoop(); if (!this.motifs) this.newTheme(); this.prevStep = null;
+      const turn = this.n && this.electric !== !!m.electric; this.mode = m.mode; this.beats = m.beats; this.electric = !!m.electric; this.bpm = m.bpm; if (this.pendingKey == null && (fresh || !this.n)) this.key = m.key;
+      this.loop = this.makeLoop(); if (!this.motifs || (turn && !(this.taught && this.taught === this.motifs[4]))) this.newTheme(); this.prevStep = null; // pop needs a pop hook, unless the tune is yours
       if (this.n) { this.lifted = true; this.prev = null; this.pos = 0; if (this.left) this.left = this.len(this.scene); }
     }
     if (this.pendingKey != null) { if (this.pendingKey !== this.key) { this.key = this.pendingKey; this.prev = null; this.prevStep = null; } this.pendingKey = null; }
