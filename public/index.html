@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rosin</title><meta name="description" content="A launchpad for string quartet. Press anything; it always fits.">
+<meta name="theme-color" content="#1f4936"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/bodoni-moda-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/vexflow-bravura.js" defer></script><script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main>
+  <section id="board" aria-label="Launchpad">
+    <div class="transport">
+      <button id="play" class="primary" disabled><span id="playLabel">Tuning…</span></button>
+      <button id="finish" disabled>Finish</button><i></i>
+      <button id="keep" popovertarget="keepMenu" disabled>Keep</button>
+      <button id="settings" popovertarget="setMenu">Settings</button>
+    </div>
+    <div id="moods" role="group" aria-label="Mood"></div>
+    <div id="form"><div class="head"><h2>Scenes</h2><label class="switch"><span>Moves on by itself</span><input type="checkbox" id="evolve" checked role="switch"></label></div><div id="scenes" role="group" aria-label="Scenes"></div></div>
+    <div id="grid" role="group" aria-label="Players"></div>
+    <div class="strip" id="next"><h2>Next chord</h2><div id="chords"></div></div>
+    <div class="strip" id="you"><div class="head"><h2>Play along</h2><button id="teach">Teach it a tune</button></div><div id="keys"></div></div>
+  </section>
+  <section id="sheet" aria-label="Score">
+    <input id="title" aria-label="Title of your piece" spellcheck="false" autocomplete="off">
+    <div class="marking"><span id="tempo"></span><span id="clock" aria-label="Time"></span></div>
+    <div class="music"><div id="score"></div><div id="blank"><p>Press Begin. The quartet opens softly, finds a theme and builds from there. Tap anything to steer it.</p></div></div>
+  </section>
+</main>
+<div id="keepMenu" popover><h2>Keep</h2><div id="takes"></div></div>
+<div id="setMenu" popover><h2>Settings</h2>
+  <label>Key <select id="key"></select></label>
+  <label>Tempo <input type="range" id="bpm" min="50" max="170"><output id="bpmOut"></output></label>
+  <label>Length <select id="length"><option value="song">One song, ends by itself</option><option value="endless">Endless</option></select></label>
+  <label>Intensity <input type="range" id="energy" min="0" max="100" value="28"></label>
+  <label>Drums <input type="range" id="drumLevel" min="0" max="100"></label>
+  <label>Players <select id="ensemble"><option value="grand">Grand: orchestra swells behind</option><option value="solo">Quartet of soloists</option><option value="full">Full string sections</option></select></label>
+  <button id="newTheme">New theme</button><button id="midiIn">Connect MIDI keyboard</button>
+</div>
+<p id="say" role="status"></p><div id="print"></div>
+</body></html>

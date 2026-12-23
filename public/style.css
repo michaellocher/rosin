@@ -1,0 +1,83 @@
+@font-face { font-family: 'Bodoni Moda'; src: url(fonts/bodoni-moda-latin-wght-normal.woff2); font-weight: 400 900; font-display: swap }
+@font-face { font-family: 'Bodoni Moda'; src: url(fonts/bodoni-moda-latin-wght-italic.woff2); font-weight: 400 900; font-style: italic; font-display: swap }
+@font-face { font-family: 'Instrument Sans'; src: url(fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; font-display: swap }
+html { scrollbar-gutter: stable }
+/* An open manuscript book: green cloth cover, two paper pages, everything written in ink. */
+:root { --cloth: #1f4936; --cloth-deep: oklch(.29 .05 163); --paper: oklch(.962 .018 95); --shade: oklch(.915 .026 95); --ink: oklch(.25 .035 162); --soft: oklch(.44 .035 160); --rule: oklch(.25 .035 162 / .26); --mark: oklch(.92 .085 98); --wax: oklch(.5 .15 28);
+  color-scheme: light; font: 500 15px/1.35 'Instrument Sans', system-ui, sans-serif; color: var(--ink); background: var(--cloth); accent-color: var(--cloth) }
+* { box-sizing: border-box; margin: 0 }
+body { min-height: 100dvh; display: grid; padding: clamp(10px, 1.8vw, 24px) }
+button, select, input { font: inherit; color: inherit }
+button { border: 0; background: none; border-radius: 4px; padding: 8px 12px; min-height: 42px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background .15s, color .15s, opacity .15s;
+  &:hover:not(:disabled) { background: var(--shade) } &:disabled { opacity: .45; cursor: default } }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+h2 { font: 500 17px/1.2 'Bodoni Moda', serif }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; background: var(--paper); border-radius: 5px; box-shadow: 0 0 0 1px oklch(.8 .03 95), 0 3px 0 1px oklch(.88 .025 95), 0 5px 0 1px oklch(.76 .03 95), 0 7px 0 1px oklch(.87 .025 95), 0 14px 30px oklch(.15 .03 160 / .5) }
+#board, #sheet { padding: clamp(14px, 1.8vw, 26px); min-width: 0; min-height: 0 }
+#board { display: grid; gap: 14px; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; background: linear-gradient(to left, oklch(.25 .03 100 / .13), transparent 34px) }
+#sheet { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); background: linear-gradient(to right, oklch(.25 .03 100 / .16), transparent 40px) }
+
+.transport { display: flex; gap: 6px; align-items: center; & i { flex: 1 } & #finish { width: 76px } & #keep { width: 66px } }
+.primary { background: var(--cloth); color: var(--paper); font-weight: 600; font-size: 17px; width: 132px; min-height: 48px; &:hover:not(:disabled) { background: var(--cloth-deep) } &:disabled { opacity: 1; background: linear-gradient(90deg, var(--cloth) calc(var(--load, 0) * 100%), var(--soft) 0) } }
+#moods { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; border-bottom: 1px solid var(--rule); & button { font: italic 500 20px/1.1 'Bodoni Moda', serif; border-radius: 4px 4px 0 0; padding: 8px clamp(3px, .8vw, 12px); position: relative; &.on { background: none !important; color: var(--ink) !important } &.on::after { content: ''; position: absolute; inset: auto 12% -1px; height: 3px; background: var(--ink) } } }
+.head { display: flex; justify-content: space-between; align-items: center; min-height: 30px }
+.switch { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 13px; color: var(--soft); min-height: 30px;
+  & input { appearance: none; flex: none; width: 36px; height: 20px; border-radius: 10px; border: 1.5px solid var(--ink); position: relative; cursor: pointer; transition: background .2s; &::after { content: ''; position: absolute; inset: 2.5px auto 2.5px 3px; width: 12px; border-radius: 50%; background: var(--ink); transition: translate .2s } &:checked { background: var(--ink); &::after { translate: 15px; background: var(--paper) } } } }
+/* scenes: the line above each name shows how loud it gets */
+#scenes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 2px }
+.scene { padding: 23px 2px 6px; min-height: 50px; font-size: 13.5px; line-height: 1.15; font-weight: 600; position: relative; display: grid; place-items: start center; &::before { content: ''; position: absolute; left: 10%; right: 10%; top: 8px; height: 9px; background: currentColor; opacity: .8; clip-path: polygon(0 calc(50% - 50% * var(--e)), 100% calc(50% - 50% * var(--e)), 100% calc(50% + 50% * var(--e)), 0 calc(50% + 50% * var(--e))) } }
+/* the quartet: four staves, bracketed */
+#grid { display: grid; grid-template-columns: 82px repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(4, minmax(44px, 1fr)) 40px; column-gap: 4px; align-items: center; position: relative;
+  & h2 { font-size: 16px } & .short { display: none } & .role { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--soft); padding-bottom: 4px } & .beat { grid-column: 2 / -1; justify-content: space-between; min-height: 40px } }
+.pad { align-self: stretch; min-height: 0; border-radius: 0; padding: 0; display: grid; place-items: center; position: relative; isolation: isolate;
+  &::before { content: ''; position: absolute; z-index: -2; left: -2px; right: -2px; top: calc(50% - 14px); height: 29px; background: repeating-linear-gradient(var(--rule) 0 1px, transparent 1px 7px) } /* the staff */
+  &::after { content: ''; position: absolute; z-index: -1; inset: 3px 1px; border-radius: 4px; transition: background .15s }
+  &:hover:not(:disabled) { background: none; &::after { background: var(--shade) } } & svg { width: min(74%, 50px); height: 22px } 
+  &.on { background: none !important; &::after { background: var(--ink) !important } } }
+.on { background: var(--ink) !important; color: var(--paper) !important }
+.queued { box-shadow: inset 0 0 0 2px var(--ink); animation: wait .5s infinite alternate steps(2) }
+@keyframes wait { to { box-shadow: inset 0 0 0 2px var(--rule) } }
+.strip > div:last-child { display: flex; gap: 5px; & button { flex: 1; min-width: 0; padding: 5px 2px; min-height: 46px; font-weight: 600; text-align: center; border: 1px solid var(--rule) } }
+#next h2 { min-height: 26px }
+#chords button { position: relative; &::after { content: ''; position: absolute; inset: auto 24% 6px; height: 2px; background: currentColor; opacity: var(--fit, 0) } }
+#keys button { touch-action: none; line-height: 1.15; & small { display: block; font-size: 12px; color: var(--soft) } &.home { background: var(--mark) } &.down { background: var(--ink) !important; color: var(--paper); & small { color: var(--paper) } } }
+#teach { min-height: 34px; padding: 4px 10px; margin-right: -10px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule) }
+.arming { background: var(--wax) !important; color: #fff }
+
+#title { width: 100%; background: none; border: 0; border-bottom: 1px solid transparent; padding: 0; text-align: center; font: italic 500 clamp(22px, 2.6vw, 36px)/1.35 'Bodoni Moda', serif; text-overflow: ellipsis; &:hover, &:focus { border-color: var(--rule); outline: 0 } }
+.marking { display: flex; justify-content: space-between; min-height: 24px; font-size: 14px; & #tempo { font: 600 15px/1.5 'Bodoni Moda', serif } & #clock { font-variant-numeric: tabular-nums; color: var(--soft) } }
+.music { min-height: 0; container-type: size; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); & #score { min-height: 0; height: 100%; display: grid; &:empty { display: none } } & svg { width: 100%; height: 100%; display: block } & .now { fill: var(--mark); stroke: none } }
+#blank { display: grid; grid-template-rows: auto 1fr; gap: 26px; padding-top: 22px; & p { font: italic 500 clamp(18px, 1.9vw, 24px)/1.4 'Bodoni Moda', serif; max-width: 27ch; margin: 0 auto; text-align: center; text-wrap: balance } &::after { content: ''; background: repeating-linear-gradient(var(--rule) 0 1px, transparent 1px 8px) ; mask: repeating-linear-gradient(#000 0 33px, transparent 33px 72px) } }
+#score:not(:empty) + #blank { display: none }
+
+[popover] { border: 1px solid var(--rule); border-radius: 5px; padding: 18px; background: var(--paper); color: var(--ink); width: min(370px, calc(100vw - 24px)); box-shadow: 0 14px 40px oklch(.15 .03 160 / .4); inset: auto; position-area: bottom span-left; position-try-fallbacks: flip-block, flip-inline; margin: 8px 0; opacity: 0; transition: opacity .16s, display .16s allow-discrete, overlay .16s allow-discrete;
+  &:popover-open { opacity: 1; @starting-style { opacity: 0 } }
+  & h2 { font-size: 21px; margin-bottom: 10px } & label { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; min-height: 44px } & select { padding: 8px; border: 1px solid var(--rule); border-radius: 4px; background: oklch(.985 .01 95); min-width: 0 } & button { border: 1px solid var(--rule) } }
+@supports not (position-area: bottom) { [popover] { inset: 76px auto auto 24px } }
+#setMenu > button { width: 100%; margin-top: 8px }
+#keepMenu { max-height: 70dvh; overflow: auto }
+.take { padding: 10px 0; & + .take { border-top: 1px solid var(--rule) } & b { font: italic 600 19px/1.2 'Bodoni Moda', serif; display: block } & small { font-size: 13px } & div { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap } & button { padding: 6px 11px; min-height: 38px } & .top { justify-content: space-between; align-items: center; flex-wrap: nowrap; margin-top: 0; & button { flex: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px } } }
+#say { position: fixed; inset: auto auto 24px 50%; translate: -50%; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 4px; transition: opacity .25s; z-index: 5; width: max-content; max-width: calc(100vw - 24px); &:empty { opacity: 0 } }
+#print { display: none }
+
+@media (min-width: 901px) and (min-height: 700px) { body { height: 100dvh } }
+@media (min-width: 901px) and (max-height: 699px) { .music { min-height: 420px } }
+@media (max-width: 900px) { /* one page above the other */
+  main { grid-template-columns: minmax(0, 1fr) } #board { background: none; grid-template-rows: none } #sheet { background: none; border-top: 1px solid var(--rule) }
+  .music { aspect-ratio: 366 / 440 }
+}
+@media (min-width: 601px) and (max-width: 900px) { .music { aspect-ratio: 1000 / 328 } #blank { gap: 14px; padding-top: 6px; & p { max-width: 60ch } } #grid { grid-template-rows: auto repeat(4, 56px) 44px } }
+@media (max-width: 600px) { /* phone: the transport stays under the thumb */
+  body { padding: 8px 8px calc(74px + env(safe-area-inset-bottom)) } #board, #sheet { padding: 10px } #board { gap: 12px }
+  .transport { position: fixed; z-index: 4; inset: auto 0 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--cloth-deep); color: var(--paper); & button:hover:not(:disabled) { background: oklch(1 0 0 / .1) } & .primary, & .primary:hover:not(:disabled) { background: var(--paper); color: var(--ink) } & .primary:disabled { background: linear-gradient(90deg, var(--paper) calc(var(--load, 0) * 100%), oklch(.75 .03 120) 0); color: var(--ink) } & :focus-visible { outline-color: var(--paper) } }
+  #moods button { font-size: clamp(15px, 4.5vw, 19px); padding-inline: 1px } .scene { font-size: clamp(10.5px, 2.95vw, 12px); min-height: 60px; padding-inline: 0; letter-spacing: -.02em } #scenes { gap: 2px }
+  #grid { grid-template-columns: 43px repeat(6, minmax(0, 1fr)) minmax(0, 1.2fr); grid-template-rows: auto repeat(4, 48px) 40px; column-gap: 2px; & h2 { font-size: 14px } & .long { display: none } & .short { display: inline } & .role { font-size: 10.5px; letter-spacing: -.03em } } .pad::before { left: -1px; right: -1px }
+  #title { font-size: clamp(20px, 6vw, 25px); min-height: 40px } #say { bottom: calc(82px + env(safe-area-inset-bottom)) }
+}
+@media (min-width: 601px) and (max-width: 950px) and (max-height: 500px) { /* phone on its side: every control on one screen */
+  body { padding: 6px max(8px, env(safe-area-inset-left)) } main { grid-template-columns: minmax(0, 1fr) }
+  #board { padding: 8px 12px; gap: 6px 18px; grid-template: "bar mood" auto "form next" auto "grid next" auto "grid you" 1fr / minmax(0, 1.25fr) minmax(0, 1fr) } .transport { grid-area: bar } #moods { grid-area: mood; & button { font-size: 16.5px; padding-inline: 1px } } #form { grid-area: form } #grid { grid-area: grid; grid-template-rows: auto repeat(4, 40px) 34px; & .beat { min-height: 34px } & .role { font-size: 12px; letter-spacing: -.02em } } #next { grid-area: next } #you { grid-area: you }
+  .primary { width: 96px; min-height: 42px } .head { min-height: 24px } .switch { min-height: 24px } .scene { min-height: 46px; padding-top: 16px; font-size: 12px; &::before { top: 4px } }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+@media print { body { display: block; padding: 0; background: #fff; color: #000 } body > :not(#print) { display: none !important } #print { display: block; & h1 { font: italic 500 30px 'Bodoni Moda', serif; text-align: center; margin: 0 0 14px } & svg { width: 100%; height: auto; display: block } & .sys { break-inside: avoid } } @page { margin: 14mm } }
